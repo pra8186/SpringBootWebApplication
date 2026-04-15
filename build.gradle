@@ -1,0 +1,74 @@
+plugins {
+    id 'java'
+    id 'org.springframework.boot' version '3.4.1'
+    id 'io.spring.dependency-management' version '1.1.7'
+    id 'jacoco'
+}
+
+group = 'org.example'
+version = '1.0-SNAPSHOT'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(17)
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.springframework.boot:spring-boot-starter-webflux'
+    implementation 'at.favre.lib:bcrypt:0.10.2'
+    implementation 'org.springframework.boot:spring-boot-starter-jdbc'
+    runtimeOnly 'org.postgresql:postgresql'
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation 'org.mockito:mockito-junit-jupiter'
+    testImplementation 'com.h2database:h2:2.2.224'
+    testImplementation 'io.projectreactor:reactor-test'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+    finalizedBy jacocoTestReport
+}
+
+jacocoTestReport {
+    dependsOn test
+    reports {
+        csv.required = true
+    }
+    afterEvaluate {
+        classDirectories.setFrom(files(classDirectories.files.collect {
+            fileTree(dir: it, excludes: ['**/RegistrationApp.class', '**/AppConfig.class', '**/BlockingVsReactiveDemo.class', '**/Main.class'])
+        }))
+    }
+}
+
+// Default bootRun uses the console app
+tasks.named('bootRun') {
+    standardInput = System.in
+    mainClass = 'org.example.RegistrationApp'
+    systemProperty 'spring.profiles.active', 'console'
+}
+
+// ./gradlew runConsole — interactive user menu
+tasks.register('runConsole', JavaExec) {
+    group = 'application'
+    description = 'Runs the interactive console app'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'org.example.RegistrationApp'
+    standardInput = System.in
+    systemProperty 'spring.profiles.active', 'console'
+}
+
+// ./gradlew runDemo — blocking vs reactive I/O comparison
+tasks.register('runDemo', JavaExec) {
+    group = 'application'
+    description = 'Runs the blocking vs reactive demo'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'org.example.reactive.BlockingVsReactiveDemo'
+}
